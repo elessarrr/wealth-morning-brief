@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+**/.env
+
+# App local
+wealth-brief/.venv/
+wealth-brief/.env
+
+# Context / agent local noise (keep docs; ignore caches)
+*.log
+
+# Private prep notes (not part of the shared demo repo)
+PREP_NOTES.md
+.gstack/
+
+# Agent / AI workflow config (secret sauce)
+AGENTS.md

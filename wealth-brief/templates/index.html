@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wealth Morning Brief — prototype</title>
+  <link rel="stylesheet" href="/static/style.css?v=4">
+  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1>Wealth Morning Brief — prototype</h1>
+      <p class="header-date">{{ page_date }}</p>
+    </div>
+  </header>
+
+  <main class="page">
+
+    <!-- TODAY'S BRIEF — top of page so the AI output is the first thing visible -->
+    <section class="panel" aria-labelledby="brief-heading">
+      <div class="panel-header">
+        <h2 id="brief-heading">Today's Brief</h2>
+        <button type="button" id="copy-brief" class="ghost-btn" hidden>Copy</button>
+      </div>
+      <!-- Loader lives OUTSIDE brief-region so HTMX swap doesn't remove it -->
+      <div id="brief-loader" class="htmx-indicator loading-block">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Generating your brief…</p>
+        <p id="brief-slow-msg" class="slow-msg" hidden>This is taking a moment — almost there.</p>
+      </div>
+      <div id="brief-region"
+           class="brief-region"
+           hx-post="/generate"
+           hx-trigger="load"
+           hx-include="#brief-payload"
+           hx-swap="innerHTML"
+           hx-indicator="#brief-loader">
+      </div>
+    </section>
+
+    <!-- MARKET SNAPSHOT -->
+    <section class="panel" aria-labelledby="snapshot-heading">
+      <div class="panel-header">
+        <h2 id="snapshot-heading">Market Snapshot</h2>
+        <p class="as-of">as of {{ snapshot.as_of }}</p>
+      </div>
+      <div class="snapshot-grid">
+        {% for row in snapshot.series %}
+        <div class="snap-cell">
+          <span class="snap-label">{{ row.label }}</span>
+          <span class="snap-price">
+            {% if row.price is not none %}{{ row.price }}{{ row.suffix or '' }}{% else %}—{% endif %}
+          </span>
+          <span class="snap-change
+            {%- if row.arrow == '↑' %} up
+            {%- elif row.arrow == '↓' %} down
+            {%- else %} flat
+            {%- endif %}">
+            {{ row.arrow }}
+            {% if row.change_pct is not none %}
+              {{ '%+.2f'|format(row.change_pct) }}%
+            {% else %}
+              —
+            {% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- SENTIMENT WIDGET -->
+      {% if sentiment and sentiment.score is not none %}
+      <div class="sentiment-widget">
+        <div class="sentiment-header">
+          <span class="sentiment-title">Market Sentiment</span>
+          <button type="button" class="info-btn" aria-label="How is this score calculated?">
+            ⓘ
+            <span class="info-tooltip" role="tooltip">
+              Score (0–100) based on VIX volatility index (60% weight) — higher VIX signals fear —
+              and S&P 500 10-day price momentum (40% weight). Updated on each page load.
+            </span>
+          </button>
+        </div>
+        <div class="sentiment-score-row">
+          <span class="sentiment-score-num">{{ sentiment.score }}</span>
+          <span class="sentiment-label-pill sentiment-{{ sentiment.label | lower | replace(' ', '-') }}">{{ sentiment.label }}</span>
+        </div>
+        <div class="sentiment-bar-wrap">
+          <div class="sentiment-bar">
+            <div class="sentiment-needle" style="left: {{ sentiment.score }}%"></div>
+          </div>
+          <div class="sentiment-scale-labels">
+            <span>Extreme Fear</span>
+            <span>Fear</span>
+            <span>Neutral</span>
+            <span>Greed</span>
+            <span>Extreme Greed</span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- CLIENT PROFILE -->
+    <section class="panel" aria-labelledby="profile-heading">
+      <div class="panel-header">
+        <h2 id="profile-heading">Client Profile</h2>
+        <p class="source-note">Complete in under 30 seconds</p>
+      </div>
+      <div class="persona-presets" aria-label="Client profile presets">
+        <p class="persona-presets-label">Quick select a profile</p>
+        <div class="persona-chip-row">
+          <button type="button" class="persona-chip" data-persona="conservative-hnw-sg">Conservative HNW · Singapore</button>
+          <button type="button" class="persona-chip" data-persona="income-affluent-asia">Income · Affluent · Asia</button>
+          <button type="button" class="persona-chip" data-persona="growth-hnw-global">Growth · HNW · Global</button>
+          <button type="button" class="persona-chip" data-persona="legacy-uhnw-sg">Legacy · UHNW · Singapore</button>
+        </div>
+        <p class="persona-presets-hint">Select a starting point, adjust any field, then press Generate.</p>
+      </div>
+      <form id="client-profile"
+            class="profile-form"
+            hx-post="/generate"
+            hx-target="#brief-region"
+            hx-include="#brief-payload"
+            hx-indicator="#brief-loader"
+            hx-swap="innerHTML">
+        <fieldset class="profile-field">
+          <legend>Wealth tier</legend>
+          <label><input type="radio" name="tier" value="Mass Affluent" required> Mass Affluent</label>
+          <label><input type="radio" name="tier" value="High Net Worth"> High Net Worth</label>
+          <label><input type="radio" name="tier" value="Ultra High Net Worth"> Ultra High Net Worth</label>
+        </fieldset>
+
+        <fieldset class="profile-field">
+          <legend>Primary financial goal</legend>
+          <label><input type="radio" name="goal" value="Capital Preservation" required> Capital Preservation</label>
+          <label><input type="radio" name="goal" value="Income Generation"> Income Generation</label>
+          <label><input type="radio" name="goal" value="Aggressive Growth"> Aggressive Growth</label>
+          <label><input type="radio" name="goal" value="Legacy / Estate Planning"> Legacy / Estate Planning</label>
+        </fieldset>
+
+        <fieldset class="profile-field" id="asset-focus">
+          <legend>Asset class focus <span class="hint">(max 2)</span></legend>
+          <label><input type="checkbox" name="asset_classes" value="Equities (Singapore / Asia)"> Equities (Singapore / Asia)</label>
+          <label><input type="checkbox" name="asset_classes" value="Global Equities"> Global Equities</label>
+          <label><input type="checkbox" name="asset_classes" value="Fixed Income / Bonds"> Fixed Income / Bonds</label>
+          <label><input type="checkbox" name="asset_classes" value="Real Assets (Property, REITs, Infrastructure)"> Real Assets (Property, REITs, Infrastructure)</label>
+          <label><input type="checkbox" name="asset_classes" value="Commodities"> Commodities</label>
+          <label><input type="checkbox" name="asset_classes" value="Cash / FX"> Cash / FX</label>
+          <p id="asset-limit-msg" class="field-error" hidden>Select at most 2 asset classes.</p>
+        </fieldset>
+
+        <fieldset class="profile-field">
+          <legend>Geography focus</legend>
+          <label><input type="radio" name="geography" value="Singapore-centric" required> Singapore-centric</label>
+          <label><input type="radio" name="geography" value="Regional Asia"> Regional Asia</label>
+          <label><input type="radio" name="geography" value="Global"> Global</label>
+        </fieldset>
+
+        <label class="profile-text-field" for="portfolio-mix">
+          <span>Current portfolio mix <span class="hint">(optional)</span></span>
+          <input
+            id="portfolio-mix"
+            type="text"
+            name="portfolio_mix"
+            placeholder="60% equities / 30% bonds / 10% gold"
+            autocomplete="off">
+        </label>
+
+        <button type="submit" class="cta-btn">Generate My Brief</button>
+      </form>
+    </section>
+
+    <!-- TOP HEADLINES -->
+    <section class="panel" aria-labelledby="headlines-heading">
+      <div class="panel-header">
+        <h2 id="headlines-heading">Top Headlines</h2>
+        <p class="source-note">
+          {% if headlines_source == 'finnhub' %}
+          Source: <a href="https://finnhub.io" target="_blank" rel="noopener noreferrer">Finnhub</a>
+          {% else %}
+          Source: cached (Finnhub unavailable)
+          {% endif %}
+        </p>
+      </div>
+      {% if headlines_source == 'fallback' %}
+      <p class="fallback-note">Showing cached headlines (live news feed unavailable).</p>
+      {% endif %}
+      <ul class="headline-list">
+        {% for headline in headlines %}
+        <li>
+          <span class="headline-title">{{ headline.title }}</span>
+          {% if headline.url %}
+          <a class="headline-source" href="{{ headline.url }}" target="_blank" rel="noopener noreferrer">(source)</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Demonstration prototype.</strong>
+      Market figures come from public data providers. Narratives and ideas are
+      AI-generated for demonstration and are not official bank research, advice,
+      or a bank recommendation. A production version could restrict generation
+      to approved proprietary research through a governed ingestion pipeline.
+    </p>
+  </footer>
+
+  <form id="brief-payload" class="visually-hidden" aria-hidden="true">
+    <input type="hidden" name="snapshot_json" value='{{ snapshot_json }}'>
+    <input type="hidden" name="headlines_json" value='{{ headlines_json }}'>
+  </form>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

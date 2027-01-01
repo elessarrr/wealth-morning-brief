@@ -1,0 +1,60 @@
+{% if badge %}
+<p class="persona-badge">{{ badge }}</p>
+{% endif %}
+<div id="brief-text" class="brief-text {% if not ok %}brief-fallback{% endif %}">
+  {% for para in paragraphs %}
+  <p>{{ para }}</p>
+  {% endfor %}
+</div>
+{% if ok and ideas %}
+<section class="brief-section" aria-labelledby="investment-ideas-heading">
+  <h3 id="investment-ideas-heading">Investment ideas (demo)</h3>
+  <ul>
+    {% for idea in ideas %}
+    <li>{{ idea }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if ok and watch|length == 3 %}
+<section class="brief-section" aria-labelledby="watch-heading">
+  <h3 id="watch-heading">What to watch today</h3>
+  <ul>
+    {% for item in watch %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if ok and house_view %}
+<section class="brief-section research-view" aria-labelledby="research-view-heading">
+  <h3 id="research-view-heading">Simulated research view (demo) — not official bank research</h3>
+  <ul>
+    {% for item in house_view %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{# Disabled via SHOW_CLIENT_EMAIL_DRAFT — flip that flag in main.py to re-enable. #}
+{% if show_email_draft and ok and email_draft %}
+<section class="brief-section email-draft-section" aria-labelledby="email-draft-heading">
+  <div class="brief-section-header">
+    <h3 id="email-draft-heading">Draft email to client</h3>
+    <button type="button" id="copy-email" class="ghost-btn">Copy email</button>
+  </div>
+  <pre id="client-email-draft" class="email-draft">{{ email_draft }}</pre>
+  <p class="demo-note">Template for demo only — not an official bank communication.</p>
+</section>
+{% endif %}
+<div class="rm-cta-section">
+  <p class="rm-cta-label">Ready to act on this? Talk to your Relationship Manager.</p>
+  <div class="rm-actions">
+    <a href="tel:+6563633333" class="rm-btn rm-btn--call">
+      <span class="rm-icon" aria-hidden="true">📞</span>Call your RM
+    </a>
+    <a href="sms:+6565381111" class="rm-btn rm-btn--msg">
+      <span class="rm-icon" aria-hidden="true">✉</span>Message your RM
+    </a>
+  </div>
+</div>
